@@ -70,6 +70,8 @@
         .g-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 1.2rem; padding: 1rem .25rem; }
         .g-line { display: flex; flex-wrap: wrap; align-items: flex-end; row-gap: .4rem; font-size: clamp(1.15rem, 5vw, 1.6rem); line-height: 1.25; }
         .g-line.is-next { font-size: clamp(.9rem, 3.6vw, 1.1rem); opacity: .45; }
+        /* Lines already being sung (the chord just answered goes on over them) */
+        .g-line.is-past { font-size: clamp(1rem, 4.2vw, 1.3rem); opacity: .75; }
         .g-seg { display: inline-flex; flex-direction: column; }
         .g-text { white-space: pre; font-weight: 600; min-height: 1.25em; }
         .g-slot { align-self: flex-start; min-width: 1.6em; min-height: 1.45em; margin-right: .3em; padding: 0 .3em; border-radius: .45rem; font-weight: 900; font-size: .95em; text-align: center; }
@@ -199,7 +201,7 @@
 
             <div class="g-stage">
                 <template x-for="(line, li) in visibleLines" :key="`${line.index}`">
-                    <div class="g-line" :class="{ 'is-next': li > 0 }">
+                    <div class="g-line" :class="`is-${line.role}`">
                         <template x-for="(unit, u) in line.units" :key="u">
                             <span class="g-seg">
                                 <span class="g-slot" :class="slotClass(unit)" x-text="slotText(unit)"></span>
@@ -353,7 +355,8 @@
                     }
                     units.push({ chord, text: text.slice(last) });
                     units.forEach(unit => { unit.g = unit.chord === null || unit.chord === ChordTransposer.NO_CHORD ? null : number++; });
-                    if (units.some(unit => unit.g !== null)) lines.push({ label, start: toSeconds(section.start), units, index: lines.length });
+                    // Lyrics without chords stay too: a chord can go on over several lines.
+                    if (units.some(unit => unit.g !== null || unit.text.trim() !== '')) lines.push({ label, start: toSeconds(section.start), units, index: lines.length });
                 });
             });
             return lines;
@@ -505,7 +508,14 @@
                     this.ask(g);
                 },
                 get lineIndex() { return this.question ? lineOf[this.question.g] : Math.max(0, lines.length - 1); },
-                get visibleLines() { return lines.slice(this.lineIndex, this.lineIndex + 2); },
+                // From the line of the chord just answered (the one playing now) to the line of the chord asked, and the
+                // next line; at most 6 lines.
+                get visibleLines() {
+                    const current = this.lineIndex;
+                    const answered = this.question ? Object.keys(this.answers).map(Number).filter(g => g < this.question.g) : [];
+                    const from = Math.max(current - 4, answered.length ? lineOf[Math.max(...answered)] : current);
+                    return lines.slice(from, current + 2).map(line => ({ ...line, role: line.index < current ? 'past' : line.index === current ? 'current' : 'next' }));
+                },
                 get sectionLabel() { return lines[this.lineIndex]?.label || ''; },
                 get sectionList() {
                     const list = [];
@@ -515,8 +525,11 @@
                     });
                     return list;
                 },
+                // The previous / next line with a chord.
                 lineJump(step) {
-                    const first = lines[this.lineIndex + step]?.units.find(unit => unit.g !== null);
+                    let index = this.lineIndex + step;
+                    while (lines[index] && !lines[index].units.some(unit => unit.g !== null)) index += step;
+                    const first = lines[index]?.units.find(unit => unit.g !== null);
                     if (first) this.jumpTo(first.g);
                 },
                 slotText(unit) {
@@ -616,7 +629,7 @@
                 },
                 // A new round from that block (and the music there, when the block has its time).
                 trainBlock(label) {
-                    const line = lines.find(item => item.label === label);
+                    const line = lines.find(item => item.label === label && item.units.some(unit => unit.g !== null));
                     const first = line?.units.find(unit => unit.g !== null);
                     if (!first) return;
                     this.restart();
