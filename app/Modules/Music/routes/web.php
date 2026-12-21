@@ -16,6 +16,7 @@ use App\Modules\Music\Http\Controllers\SongSheetController;
 use App\Modules\Music\Http\Controllers\SongSuggestionController;
 use App\Modules\Music\Http\Controllers\SongVersionController;
 use App\Modules\Music\Http\Controllers\Site\SetlistController as SiteSetlistController;
+use App\Modules\Music\Http\Controllers\Site\SongGameController;
 use App\Modules\Music\Http\Middleware\EnsureSetlistNotPast;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +34,14 @@ Route::prefix('repertoire')->name('site.setlist')->controller(SiteSetlistControl
     Route::post('/{setlist}/songs/{song}/lessons/{lesson}/loops', 'contributeLessonLoop')->whereNumber(['setlist', 'song', 'lesson'])->middleware('throttle:20,1,lesson-loops')->name('.songs.lessons.loops')->middleware(EnsureSetlistNotPast::class);
     Route::post('/{setlist}/songs/{song}/lessons', 'contributeLesson')->whereNumber(['setlist', 'song'])->middleware('throttle:10,1,lesson-contributions')->name('.songs.lessons')->middleware(EnsureSetlistNotPast::class);
     Route::post('/{setlist}/songs/{song}/suggestions', 'suggest')->whereNumber(['setlist', 'song'])->middleware('throttle:20,1,chord-suggestions')->name('.songs.suggest');
+});
+
+// Public chord game: pick a song and choose each chord when it comes (outside /repertoire, whose service worker keeps
+// its last page for offline use); a problem in a chord sheet can be reported (goes to the suggestions page).
+Route::prefix('play')->name('site.game')->controller(SongGameController::class)->group(function () {
+    Route::get('/', 'index');
+    Route::get('/{song}', 'show')->whereNumber('song')->name('.show');
+    Route::post('/{song}/report', 'report')->whereNumber('song')->middleware('throttle:10,1,song-reports')->name('.report');
 });
 
 Route::middleware('auth')->group(function () {

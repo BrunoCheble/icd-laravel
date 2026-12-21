@@ -154,6 +154,8 @@
                             <button type="button" :class="{ 'is-active': settings.mode === 'practice' }" @click="setMode('practice')" title="{{ __('Practice') }}"><i class="fa-solid fa-eye"></i><span class="ws-label"> {{ __('Practice') }}</span></button>
                             <button type="button" :class="{ 'is-active': settings.mode === 'test' }" @click="setMode('test')" title="{{ __('Test') }}"><i class="fa-solid fa-circle-question"></i><span class="ws-label"> {{ __('Test') }}</span></button>
                         </span>
+                        {{-- The public chord game of this song, in the key chosen here --}}
+                        <a class="ws-btn" x-show="hasSheet" :href="`{{ route('site.game.show', $song['id']) }}?key=${encodeURIComponent(key)}`" title="{{ __('Chord game') }}"><i class="fa-solid fa-gamepad"></i><span class="ws-label"> {{ __('Game') }}</span></a>
                         <span class="ws-seg" x-show="hasSheet && hasMap" role="group" aria-label="{{ __('View') }}">
                             <button type="button" :class="{ 'is-active': view === 'sheet' }" @click="setView('sheet')" title="{{ __('Chord sheet') }}"><i class="fa-solid fa-align-left"></i><span class="ws-label"> {{ __('Chord sheet') }}</span></button>
                             <button type="button" :class="{ 'is-active': view === 'map' }" @click="setView('map')" title="{{ __('Map') }}"><i class="fa-solid fa-table-cells"></i><span class="ws-label"> {{ __('Map') }}</span></button>
