@@ -535,7 +535,9 @@
                         last = match.index + match[0].length;
                     }
                     units.push({ chord, text: text.slice(last) });
-                    units.forEach(unit => { unit.g = unit.chord === null || unit.chord === ChordTransposer.NO_CHORD ? null : number++; });
+                    // Only real chords are asked (not silence, nor a "?" left in the chord sheet).
+                    const isChord = (chord) => chord !== null && chord !== ChordTransposer.NO_CHORD && /^\(?[A-G]/.test(chord.trim());
+                    units.forEach(unit => { unit.g = isChord(unit.chord) ? number++ : null; });
                     // Lyrics without chords stay too: a chord can go on over several lines.
                     if (units.some(unit => unit.g !== null || unit.text.trim() !== '')) lines.push({ label, start: toSeconds(section.start), units, index: lines.length });
                 });
