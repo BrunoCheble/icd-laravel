@@ -66,6 +66,10 @@
         .g-menu { position: absolute; z-index: 5; top: 6.5rem; left: .75rem; right: .75rem; max-height: 50vh; overflow-y: auto; padding: .4rem; border-radius: 1rem; background: #1e1b4b; box-shadow: 0 20px 40px rgba(0, 0, 0, .5); }
         .g-menu button { display: block; width: 100%; padding: .75rem .9rem; border: 0; border-radius: .7rem; background: none; color: #fff; text-align: left; font-weight: 700; cursor: pointer; }
         .g-menu button:hover, .g-menu button.is-current { background: rgba(255, 255, 255, .12); }
+        .g-menu button { display: flex; align-items: center; gap: .5rem; }
+        .g-menu button small { margin-left: auto; font-weight: 600; opacity: .6; font-variant-numeric: tabular-nums; }
+        .g-menu .g-menu-repeat { margin-bottom: .3rem; background: #facc15; color: #4c1d95; }
+        .g-menu .g-menu-repeat:hover { background: #fde047; }
 
         .g-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 1.2rem; padding: 1rem .25rem; }
         .g-line { display: flex; flex-wrap: wrap; align-items: flex-end; row-gap: .4rem; font-size: clamp(1.15rem, 5vw, 1.6rem); line-height: 1.25; }
@@ -179,7 +183,7 @@
             <p class="pick-empty" x-show="!filtered.length" x-cloak>{{ __('No song found.') }}</p>
         </main>
     @else
-        <div class="game game-page" x-data="chordGame(@js(['song' => $song, 'keys' => $keys]))" :class="{ 'is-shaking': shaking, 'is-ended': stage === 'end' || report.open }" @keydown.window="onKey($event)">
+        <div class="game game-page" x-data="chordGame(@js(['song' => $song, 'keys' => $keys]))" :class="{ 'is-shaking': shaking, 'is-ended': stage === 'end' || report.open || menu }" @keydown.window="onKey($event)">
             <div class="g-top">
                 <a class="g-icon" href="{{ url('play') }}" aria-label="{{ __('Songs') }}" style="display: inline-flex; align-items: center; justify-content: center; text-decoration: none;"><i class="fa-solid fa-xmark"></i></a>
                 <button type="button" class="g-icon" x-show="hasPlayer" @click="togglePlay()" :aria-label="playing ? @js(__('Pause')) : @js(__('Play'))"><i class="fa-solid" :class="playing ? 'fa-pause' : 'fa-play'"></i></button>
@@ -193,9 +197,13 @@
                 <button type="button" class="g-icon" @click="openReport()" aria-label="{{ __('Report a problem') }}" title="{{ __('Report a problem') }}"><i class="fa-solid fa-flag"></i></button>
                 <span class="g-combo" :class="{ 'is-hot': streak >= 5 }"><i class="fa-solid fa-fire"></i><span x-text="streak"></span><em x-show="multiplier > 1" x-text="`x${multiplier}`"></em></span>
             </div>
+            {{-- Back (or forward) to a part: the game, and the music too when the part has its time --}}
             <div class="g-menu" x-show="menu" x-cloak @click.outside="menu = false">
+                <button type="button" class="g-menu-repeat" @click="menu = false; goToPart(currentPart)" x-show="currentPart"><i class="fa-solid fa-rotate-left"></i> {{ __('Repeat this part') }}</button>
                 <template x-for="item in sectionList" :key="item.first">
-                    <button type="button" :class="{ 'is-current': item.label === sectionLabel }" @click="menu = false; jumpTo(item.first)" x-text="item.label"></button>
+                    <button type="button" :class="{ 'is-current': item.first === currentPart?.first }" @click="menu = false; goToPart(item)">
+                        <span x-text="item.label"></span><small x-show="item.start !== null" x-text="formatTime(item.start)"></small>
+                    </button>
                 </template>
             </div>
 
@@ -408,6 +416,8 @@
                     }
                     // Another key: the buttons change names, the question too.
                     this.$watch('key', () => { if (this.question) this.ask(this.question.g); });
+                    // Another level: the question asked again with its number of buttons.
+                    this.$watch('prefs.level', () => { if (this.question) this.ask(this.question.g); });
                     this.restart();
                 },
 
@@ -426,38 +436,116 @@
 
                 // ---- The chords and the buttons ----
                 get total() { return order.length; },
-                // The song's chords (in the current key) from the key's first degree up: each keeps its color and place.
+                // A chord without its tensions or bass: the triad ("C#m7(9)", "C#m5+" -> "C#m"; "G/B" -> "G"; "Bm7(b5)" -> "B°").
+                simple(name) {
+                    const match = /^([A-G](?:##|bb|#|b)?)(.*?)(?:\/.*)?$/.exec(String(name).trim());
+                    if (!match) return name;
+                    const [, root, quality] = match;
+                    if (/^(dim|°|º)/.test(quality) || /^m7?\(?b5\)?/.test(quality) || /^ø/.test(quality)) return `${root}°`;
+                    if (/^(aug|\+)/.test(quality)) return `${root}+`;
+                    if (/^m(?!aj)/.test(quality) || /^min/.test(quality)) return `${root}m`;
+                    return root;
+                },
+                // The key's harmonic field (triads; in a minor key also its major V), in the current key.
+                get field() {
+                    const minor = !!ChordTransposer.parseKey(this.key)?.minor;
+                    const base = minor ? ['Am', 'B°', 'C', 'Dm', 'Em', 'F', 'G', 'E'] : ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'B°'];
+                    return base.map(chord => this.simple(ChordTransposer.transposeChord(chord, minor ? 'Am' : 'C', this.key)));
+                },
+                // The song's chords, as triads.
+                get songChords() { return [...new Set(order.map(g => this.simple(this.chordName(sheetChords[g]))))]; },
+                // The buttons: the harmonic field and any other chord of the song (borrowed ones), from the key's first
+                // degree up; each keeps its color and place.
                 get chords() {
                     const keyPc = ChordTransposer.parseKey(this.key)?.pc ?? 0;
-                    const names = [...new Set(order.map(g => this.chordName(sheetChords[g])))];
                     const degree = (name) => {
                         const root = /^([A-G])(##|bb|#|b)?/.exec(name);
                         const pc = root ? ChordTransposer.parseKey(root[1] + (root[2] ?? ''))?.pc : null;
                         return pc === null || pc === undefined ? 99 : (pc - keyPc + 12) % 12;
                     };
-                    return names.sort((a, b) => degree(a) - degree(b) || a.length - b.length || a.localeCompare(b));
+                    return [...new Set([...this.field, ...this.songChords])]
+                        .sort((a, b) => degree(a) - degree(b) || a.length - b.length || a.localeCompare(b));
                 },
-                // Easy: 3 buttons; medium: 5; hard: every chord of the song (up to 9).
+                // Easy: 3 buttons; medium: 5; hard: all (up to 9).
                 get optionCount() { return { easy: 3, medium: 5 }[this.prefs.level] ?? 9; },
                 get points() { return { easy: 50, medium: 100 }[this.prefs.level] ?? 150; },
-                ask(g) {
-                    const chords = this.chords;
-                    const correct = this.chordName(sheetChords[g]);
-                    let options = chords;
-                    if (chords.length > this.optionCount) {
-                        const others = shuffled(chords.filter(chord => chord !== correct)).slice(0, this.optionCount - 1);
-                        options = chords.filter(chord => chord === correct || others.includes(chord));
+                // Roots of the key's scale (from the harmonic field), to put a bass on the same degree in another chord.
+                get scale() { return this.field.slice(0, 7).map(chord => chord.replace(/(m|°|\+)$/, '')); },
+                // The degree (semitones above the key) of a chord's root.
+                degree(name) {
+                    const keyPc = ChordTransposer.parseKey(this.key)?.pc ?? 0;
+                    const root = /^([A-G])(##|bb|#|b)?/.exec(name);
+                    const pc = root ? ChordTransposer.parseKey(root[1] + (root[2] ?? ''))?.pc : null;
+                    return pc === null || pc === undefined ? 99 : (pc - keyPc + 12) % 12;
+                },
+                // The chord asked "dressed" on another triad: the same tensions and the bass on the same degree
+                // ("D/F#" on "C" -> "C/E"; "C#m7(9)" on "A" -> "A7(9)"); null when it does not fit (tensions on a dim chord).
+                shape(chord, triad) {
+                    const match = /^([A-G](?:##|bb|#|b)?)(.*?)(?:\/([A-G](?:##|bb|#|b)?))?$/.exec(chord);
+                    if (!match) return null;
+                    const [, root, rest, bass] = match;
+                    const quality = this.simple(chord).slice(root.length);
+                    const tension = quality === 'm' ? rest.replace(/^(min|m(?!aj))/, '')
+                        : quality === '°' ? '' : quality === '+' ? rest.replace(/^(aug|\+)/, '') : rest;
+                    const targetRoot = triad.replace(/(m|°|\+)$/, '');
+                    const targetQuality = triad.slice(targetRoot.length);
+                    let name;
+                    const seventh = /^(7M|maj7|7)(.*)$/.exec(tension);
+                    if (seventh) {
+                        // A seventh chord: each degree with its own seventh (in G: G7M, Am7, Bm7, C7M, D7, Em7, F#m7(b5)).
+                        const kind = this.seventhOf(triad);
+                        if (kind.includes('b5') && seventh[2]) return null;
+                        name = targetRoot + kind + seventh[2];
+                    } else if (targetQuality === '°' && tension) return null;
+                    else if (/^(4|sus)/.test(tension)) name = targetRoot + tension;
+                    else name = targetRoot + targetQuality + tension;
+                    if (bass) {
+                        const scale = this.scale;
+                        const [from, to, at] = [scale.indexOf(root), scale.indexOf(bass), scale.indexOf(targetRoot)];
+                        const targetBass = from >= 0 && to >= 0 && at >= 0
+                            ? scale[(at + to - from + 14) % 7]
+                            : ChordTransposer.transposeChord(bass, root, targetRoot);
+                        if (targetBass && targetBass !== targetRoot) name += `/${targetBass}`;
                     }
+                    return name;
+                },
+                // The seventh of a triad of the key: by its degree (major key: 7M m7 m7 7M 7 m7 m7(b5); minor: m7 m7(b5) 7M m7
+                // m7 7M 7, its major V: 7), or by its quality for a chord from outside the key.
+                seventhOf(triad) {
+                    const minor = !!ChordTransposer.parseKey(this.key)?.minor;
+                    const index = this.field.indexOf(triad);
+                    if (index >= 0) return (minor ? ['m7', 'm7(b5)', '7M', 'm7', 'm7', '7M', '7', '7'] : ['7M', 'm7', 'm7', '7M', '7', 'm7', 'm7(b5)'])[index];
+                    return triad.endsWith('m') ? 'm7' : triad.endsWith('°') ? 'm7(b5)' : '7';
+                },
+                // The chord asked as written (tensions and bass) and the others in the same shape on other degrees: the
+                // song's own chords first, then the rest of the field; each root once.
+                ask(g) {
+                    const correct = this.chordName(sheetChords[g]);
+                    const correctRoot = this.simple(correct).replace(/(m|°|\+)$/, '');
+                    const rootOf = (triad) => triad.replace(/(m|°|\+)$/, '');
+                    const targets = (list) => shuffled(list.filter(triad => rootOf(triad) !== correctRoot));
+                    const seen = new Set([correctRoot]);
+                    const others = [];
+                    for (const triad of [...targets(this.songChords), ...targets(this.field)]) {
+                        const option = this.shape(correct, triad);
+                        if (!option || seen.has(rootOf(triad)) || option === correct) continue;
+                        seen.add(rootOf(triad));
+                        others.push(option);
+                    }
+                    const options = [correct, ...others.slice(0, this.optionCount - 1)]
+                        .sort((a, b) => this.degree(a) - this.degree(b) || a.length - b.length || a.localeCompare(b));
                     this.question = { g, correct, options };
                 },
                 get padColumns() {
                     const count = (this.question ? this.question.options : this.chords).length;
                     return count <= 4 ? Math.max(1, count) : count <= 6 || count === 9 ? 3 : 4;
                 },
+                // One color per degree of the key (I red, IV green…), whatever the chord's tensions or bass.
                 padColor(option) {
                     const colors = ['#ef4444', '#f97316', '#f59e0b', '#22c55e', '#14b8a6', '#3b82f6', '#6366f1', '#a855f7', '#ec4899'];
-                    const index = this.chords.indexOf(option);
-                    return colors[(index < 0 ? option.length : index) % colors.length];
+                    const root = this.simple(option).replace(/(m|°|\+)$/, '');
+                    const index = this.scale.indexOf(root);
+                    return colors[index >= 0 ? index : 7 + (this.degree(option) % 2)];
                 },
 
                 // ---- Playing ----
@@ -521,9 +609,28 @@
                     const list = [];
                     lines.forEach(line => {
                         const first = line.units.find(unit => unit.g !== null);
-                        if (first && (!list.length || list[list.length - 1].label !== line.label)) list.push({ label: line.label, first: first.g });
+                        if (first && (!list.length || list[list.length - 1].label !== line.label)) list.push({ label: line.label, first: first.g, start: line.start });
                     });
                     return list;
+                },
+                // The part being played: the last one starting at or before the chord asked.
+                get currentPart() {
+                    const g = this.question?.g;
+                    if (g === undefined) return null;
+                    return [...this.sectionList].reverse().find(item => item.first <= g) ?? null;
+                },
+                // The game goes back (or forward) to the part's first chord; the music to the part's start, when known.
+                goToPart(item) {
+                    if (!item) return;
+                    this.jumpTo(item.first);
+                    if (this.hasPlayer && item.start !== null) {
+                        this.seek(item.start);
+                        if (this.stage === 'start') this.stage = 'play';
+                    }
+                },
+                formatTime(seconds) {
+                    const total = Math.max(0, Math.round(seconds || 0));
+                    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
                 },
                 // The previous / next line with a chord.
                 lineJump(step) {
