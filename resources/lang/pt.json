@@ -1735,5 +1735,20 @@
     "average": "média",
     "chord :chord": "acorde :chord",
     "Start playing": "Começar",
-    "Repeat this part": "Repetir esta parte"
+    "Repeat this part": "Repetir esta parte",
+    "See the song": "Ver a música",
+    ":n% right": ":n% de acerto",
+    "Practice this part": "Treinar esta parte",
+    "Bronze": "Bronze",
+    "Silver": "Prata",
+    "Gold": "Ouro",
+    "New trophy!": "Novo troféu!",
+    "Practice round (part of the song): it does not count for trophies.": "Rodada de treino (parte da música): não vale troféu.",
+    "Mastered!": "Detonada!",
+    "3 games in hard without a miss": "3 partidas no difícil sem errar",
+    ":n songs mastered": ":n músicas detonadas",
+    "Your trophy went down": "Seu troféu caiu",
+    "the average of your last games dropped": "a média das últimas partidas baixou",
+    "average :n%": "média :n%",
+    "1 song mastered": "1 música detonada"
 }

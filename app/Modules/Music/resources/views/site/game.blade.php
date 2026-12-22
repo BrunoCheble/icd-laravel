@@ -23,16 +23,32 @@
         .pick > p { margin: .3rem 0 1rem; opacity: .8; }
         .pick-search { width: 100%; box-sizing: border-box; padding: .8rem 1rem; border: 0; border-radius: 1rem; background: rgba(255, 255, 255, .12); color: #fff; font-size: 1rem; }
         .pick-search::placeholder { color: rgba(255, 255, 255, .55); }
-        .pick-list { display: grid; gap: .5rem; margin-top: 1rem; }
-        .pick-song { display: flex; align-items: center; gap: .8rem; padding: .8rem .9rem; border-radius: 1rem; background: rgba(255, 255, 255, .08); color: #fff; text-decoration: none; }
+        .pick-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; margin-top: 1rem; }
+        .pick-song { min-width: 0; display: flex; align-items: center; gap: .8rem; padding: .8rem .9rem; border-radius: 1rem; background: rgba(255, 255, 255, .08); color: #fff; text-decoration: none; }
         .pick-song:active { transform: translateY(2px); }
         .pick-song span:first-child { flex: 1; min-width: 0; }
-        .pick-song strong { display: block; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        /* Long titles wrap (up to 2 lines) inside the card */
+        .pick-song strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 800; overflow-wrap: anywhere; }
+        .pick-song small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .pick-song small { opacity: .65; }
         .pick-key { flex: none; padding: .15rem .55rem; border-radius: 999px; background: rgba(0, 0, 0, .25); font-size: .8rem; font-weight: 800; }
-        .pick-best { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-size: .7rem; opacity: .9; }
-        .pick-best .fa-star { color: #facc15; font-size: .75rem; }
-        .pick-best .fa-star.is-off { color: rgba(255, 255, 255, .2); }
+        /* Trophies: one icon per level (medal, cup, crown), bronze / silver / gold */
+        .trophy { color: rgba(255, 255, 255, .18); }
+        .trophy.t1 { color: #d08a4a; }
+        .trophy.t2 { color: #e2e8f0; }
+        .trophy.t3 { color: #facc15; text-shadow: 0 0 12px rgba(250, 204, 21, .7); }
+        .pick-trophies { flex: none; display: flex; gap: .3rem; font-size: .95rem; }
+        .pick-trophies .fa-crown { font-size: 1.05rem; }
+        .shelf { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: 0 0 1rem; }
+        .shelf div { padding: .6rem .3rem; border-radius: 1rem; background: rgba(255, 255, 255, .08); text-align: center; }
+        .shelf .shelf-icon { display: block; height: 2rem; line-height: 2rem; font-size: 1.5rem; }
+        .shelf .shelf-icon.is-hard { font-size: 1.8rem; }
+        .shelf small { display: block; margin-top: .1rem; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+        .shelf p { display: flex; justify-content: center; gap: .5rem; margin: .35rem 0 0; font-size: .8rem; font-weight: 800; }
+        .shelf p span { display: inline-flex; align-items: center; gap: .2rem; }
+        .pick-mastered { color: #fb923c; text-shadow: 0 0 10px rgba(251, 146, 60, .8); }
+        .shelf-mastered { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: 0 0 .6rem !important; padding: .55rem; border-radius: 1rem; background: linear-gradient(90deg, rgba(249, 115, 22, .35), rgba(236, 72, 153, .35)); font-weight: 900; opacity: 1 !important; }
+        .shelf-mastered i { color: #fb923c; }
         .pick-empty { margin-top: 2rem; text-align: center; opacity: .7; }
 
         /* ---- Game: full screen, made for the phone ---- */
@@ -136,6 +152,7 @@
         .g-levels button { padding: .55rem .3rem; border: 2px solid transparent; border-radius: .9rem; background: rgba(0, 0, 0, .25); color: #fff; cursor: pointer; }
         .g-levels button strong { display: block; font-size: 1rem; font-weight: 900; }
         .g-levels button small { font-size: .72rem; opacity: .75; }
+        .g-levels .g-level-icon { display: block; height: 1.7rem; line-height: 1.7rem; font-size: 1.3rem; }
         .g-levels button.is-active { border-color: #facc15; background: rgba(250, 204, 21, .18); }
         .g-toggle { display: inline-flex; align-items: center; gap: .5rem; margin-top: 1rem; padding: .5rem .8rem; border: 0; border-radius: 999px; background: rgba(0, 0, 0, .25); color: #fff; font-weight: 700; cursor: pointer; }
         .g-toggle i { color: rgba(255, 255, 255, .45); }
@@ -157,6 +174,40 @@
         .g-sheet textarea::placeholder, .g-sheet input::placeholder { color: rgba(255, 255, 255, .5); }
         .g-sheet .g-big:disabled { opacity: .5; }
         .g-sheet .g-link { display: block; margin: .7rem auto 0; }
+        .g-card-box { max-height: calc(100vh - 2rem); overflow-y: auto; box-sizing: border-box; }
+        /* The small video stays on top: the start card begins under it */
+        .game-page.has-video .g-card-box { max-height: calc(100vh - 13rem); }
+        /* The main button stays in sight at the bottom of a card that scrolls */
+        .g-card-box > .g-big { position: sticky; bottom: 0; z-index: 1; }
+        .g-start-row { display: flex; justify-content: center; align-items: center; gap: .5rem; flex-wrap: wrap; margin-top: .8rem; }
+        .g-start-row .g-key { margin-top: 0; }
+        .g-chip { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .8rem; border: 0; border-radius: 999px; background: rgba(0, 0, 0, .25); color: #fff; font-weight: 800; cursor: pointer; }
+        .g-blocks small.is-ok { color: #d9f99d; }
+        /* The whole song (chord sheet), with each part's right answers */
+        .g-view { position: absolute; z-index: 7; inset: 0; overflow-y: auto; padding: max(1rem, env(safe-area-inset-top)) 1rem 2rem; background: linear-gradient(165deg, #1e1b4b, #312e81); animation: g-in .25s ease-out; }
+        .g-view-head { position: sticky; top: -1rem; z-index: 1; display: flex; align-items: center; gap: .6rem; margin: -1rem -1rem 0; padding: 1rem; background: #1e1b4b; }
+        .g-view-head h3 { flex: 1; min-width: 0; margin: 0; font-size: 1.1rem; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .g-view-part { margin-top: 1.2rem; }
+        .g-view-part-head { display: flex; align-items: center; gap: .5rem; }
+        .g-view-part-head strong { font-size: .8rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #facc15; }
+        .g-view-part-head small { padding: .1rem .5rem; border-radius: 999px; background: rgba(0, 0, 0, .25); font-size: .72rem; font-weight: 800; }
+        .g-view-part-head small.is-weak { background: rgba(239, 68, 68, .35); color: #fecaca; }
+        .g-view-part-head small.is-good { background: rgba(163, 230, 53, .2); color: #d9f99d; }
+        .g-view-part-head button { margin-left: auto; width: 2.2rem; height: 2.2rem; border: 0; border-radius: 999px; background: #facc15; color: #4c1d95; cursor: pointer; }
+        .g-view .g-line { margin-top: .35rem; font-size: 1.02rem; }
+        .g-view .g-slot { color: #facc15; min-height: 1.3em; font-size: .9em; }
+        .g-card-links { display: flex; justify-content: center; flex-wrap: wrap; gap: .4rem 1.2rem; margin-top: .8rem; }
+        .g-card-links .g-link, .g-card-links .g-back { margin: 0; }
+        .g-new-trophy { margin: .2rem 0 .6rem; padding: .8rem; border-radius: 1rem; background: rgba(0, 0, 0, .22); animation: g-in .5s ease-out; }
+        .g-new-trophy i { font-size: 3rem; animation: g-pulse 1.2s infinite; }
+        .g-new-trophy strong { display: block; margin-top: .3rem; font-size: 1.2rem; font-weight: 900; }
+        .g-new-trophy span { font-size: .9rem; opacity: .85; }
+        .g-new-trophy.is-down { background: rgba(239, 68, 68, .18); }
+        .g-new-trophy.is-down i { animation: none; }
+        .g-new-trophy.is-mastered i { color: #fb923c; text-shadow: 0 0 22px rgba(251, 146, 60, .9); }
+        .g-mastered { display: inline-flex; align-items: center; gap: .35rem; margin: .4rem 0 0 !important; padding: .2rem .7rem; border-radius: 999px; background: linear-gradient(90deg, #f97316, #ec4899); font-weight: 900; opacity: 1 !important; }
+        .g-level-average { display: block; margin-top: .1rem; font-weight: 800; opacity: .9 !important; }
+        .g-partial { margin: .5rem 0 0 !important; font-size: .8rem !important; opacity: .7 !important; }
         .g-toast { position: absolute; z-index: 9; left: 50%; bottom: 7rem; transform: translateX(-50%); padding: .6rem 1rem; border-radius: 999px; background: #22c55e; font-weight: 800; white-space: nowrap; animation: g-in .25s ease-out; }
     </style>
 </head>
@@ -167,14 +218,31 @@
         <main class="pick" x-data="gamePicker(@js($songs))">
             <h1><i class="fa-solid fa-gamepad"></i> {{ __('Chord game') }}</h1>
             <p>{{ __('Pick a song, play it and choose each chord when it comes.') }}</p>
+            {{-- The trophy shelf: how many of each, per level --}}
+            <p class="shelf-mastered" x-show="masteredCount" x-cloak><i class="fa-solid fa-fire-flame-curved"></i> <span x-text="masteredCount === 1 ? @js(__('1 song mastered')) : @js(__(':n songs mastered')).replace(':n', masteredCount)"></span></p>
+            <div class="shelf" x-show="hasTrophies" x-cloak>
+                <template x-for="level in levels" :key="level.id">
+                    <div>
+                        <i class="fa-solid shelf-icon" :class="[level.icon, level.id === 'hard' ? 'is-hard' : '', shelfBest(level.id) ? 't' + shelfBest(level.id) : 'trophy']"></i>
+                        <small x-text="level.name"></small>
+                        <p>
+                            <span class="trophy t3"><i class="fa-solid fa-circle"></i><b x-text="shelf[level.id][3]"></b></span>
+                            <span class="trophy t2"><i class="fa-solid fa-circle"></i><b x-text="shelf[level.id][2]"></b></span>
+                            <span class="trophy t1"><i class="fa-solid fa-circle"></i><b x-text="shelf[level.id][1]"></b></span>
+                        </p>
+                    </div>
+                </template>
+            </div>
             <input type="search" class="pick-search" x-model="search" placeholder="{{ __('Title or artist') }}" aria-label="{{ __('Search') }}">
             <div class="pick-list">
                 <template x-for="item in filtered" :key="item.id">
                     <a class="pick-song" :href="`{{ url('play') }}/${item.id}`">
                         <span><strong x-text="item.title"></strong><small x-text="item.artist"></small></span>
-                        <span class="pick-best" x-show="best(item.id)">
-                            <span><template x-for="n in 3" :key="n"><i class="fa-solid fa-star" :class="{ 'is-off': n > (best(item.id)?.stars ?? 0) }"></i></template></span>
-                            <span x-text="`${best(item.id)?.accuracy}%`"></span>
+                        <span class="pick-trophies" x-show="hasAny(item.id)">
+                            <i class="fa-solid fa-fire-flame-curved pick-mastered" x-show="trophies[item.id]?.mastered" title="{{ __('Mastered!') }}"></i>
+                            <template x-for="level in levels" :key="level.id">
+                                <i class="fa-solid trophy" :class="[level.icon, 't' + (trophies[item.id]?.[level.id] ?? 0)]" :title="level.name"></i>
+                            </template>
                         </span>
                         <span class="pick-key" x-show="item.key" x-text="item.key"></span>
                     </a>
@@ -183,7 +251,7 @@
             <p class="pick-empty" x-show="!filtered.length" x-cloak>{{ __('No song found.') }}</p>
         </main>
     @else
-        <div class="game game-page" x-data="chordGame(@js(['song' => $song, 'keys' => $keys]))" :class="{ 'is-shaking': shaking, 'is-ended': stage === 'end' || report.open || menu }" @keydown.window="onKey($event)">
+        <div class="game game-page" x-data="chordGame(@js(['song' => $song, 'keys' => $keys]))" :class="{ 'is-shaking': shaking, 'is-ended': stage === 'end' || report.open || menu || viewOpen, 'has-video': !!videoId && showVideo }" @keydown.window="onKey($event)">
             <div class="g-top">
                 <a class="g-icon" href="{{ url('play') }}" aria-label="{{ __('Songs') }}" style="display: inline-flex; align-items: center; justify-content: center; text-decoration: none;"><i class="fa-solid fa-xmark"></i></a>
                 <button type="button" class="g-icon" x-show="hasPlayer" @click="togglePlay()" :aria-label="playing ? @js(__('Pause')) : @js(__('Play'))"><i class="fa-solid" :class="playing ? 'fa-pause' : 'fa-play'"></i></button>
@@ -235,21 +303,44 @@
                 <div class="g-card-box">
                     <div class="g-stars"><i class="fa-solid fa-guitar is-on"></i></div>
                     <h2>{{ $song['title'] }}</h2>
+                    <p class="g-mastered" x-show="songTrophies.mastered"><i class="fa-solid fa-fire-flame-curved"></i> {{ __('Mastered!') }}</p>
                     <p>{{ $song['artist'] }} · <span x-text="`${total} ` + @js(__('chords'))"></span></p>
-                    <select class="g-key" x-model="key" aria-label="{{ __('Key') }}">
-                        <template x-for="option in keyOptions" :key="option">
-                            <option :value="option" x-text="keyLabel(option)" :selected="option === key"></option>
-                        </template>
-                    </select>
-                    <p style="font-size: .9rem;">{{ __('When each chord comes, tap its button. Got lost, or the song repeats a part? Use ◀ ▶ or the part\'s name.') }}</p>
+                    <div class="g-start-row">
+                        <select class="g-key" x-model="key" aria-label="{{ __('Key') }}">
+                            <template x-for="option in keyOptions" :key="option">
+                                <option :value="option" x-text="keyLabel(option)" :selected="option === key"></option>
+                            </template>
+                        </select>
+                        <button type="button" class="g-chip" @click="viewOpen = true"><i class="fa-solid fa-book-open"></i> {{ __('See the song') }}</button>
+                    </div>
+                    <p style="font-size: .9rem;" x-show="!games.length">{{ __('When each chord comes, tap its button. Got lost, or the song repeats a part? Use ◀ ▶ or the part\'s name.') }}</p>
+                    {{-- The levels, each with this song's trophy for it (medal, cup, crown: bronze, silver, gold) --}}
                     <div class="g-levels" role="group" aria-label="{{ __('Difficulty') }}">
-                        <button type="button" :class="{ 'is-active': prefs.level === 'easy' }" @click="setLevel('easy')"><strong>{{ __('Easy') }}</strong><small>3 {{ __('buttons') }}</small></button>
-                        <button type="button" :class="{ 'is-active': prefs.level === 'medium' }" @click="setLevel('medium')"><strong>{{ __('Medium') }}</strong><small>5 {{ __('buttons') }}</small></button>
-                        <button type="button" :class="{ 'is-active': prefs.level === 'hard' }" @click="setLevel('hard')"><strong>{{ __('Hard') }}</strong><small>{{ __('all') }}</small></button>
+                        <template x-for="level in levels" :key="level.id">
+                            <button type="button" :class="{ 'is-active': prefs.level === level.id }" @click="setLevel(level.id)" :title="tierName(songTrophies[level.id] ?? 0)">
+                                <i class="fa-solid trophy g-level-icon" :class="[level.icon, 't' + (songTrophies[level.id] ?? 0)]"></i>
+                                <strong x-text="level.name"></strong>
+                                <small x-text="{ easy: @js('3 ' . __('buttons')), medium: @js('5 ' . __('buttons')), hard: @js(__('all')) }[level.id]"></small>
+                                <small class="g-level-average" x-show="songTrophies.average[level.id] !== null" x-text="@js(__('average :n%')).replace(':n', songTrophies.average[level.id])"></small>
+                            </button>
+                        </template>
                     </div>
                     <button type="button" class="g-toggle" :class="{ 'is-on': prefs.pauseOnMiss }" @click="prefs.pauseOnMiss = !prefs.pauseOnMiss; savePrefs()">
                         <i class="fa-solid" :class="prefs.pauseOnMiss ? 'fa-toggle-on' : 'fa-toggle-off'"></i> {{ __('Pause when I miss') }}
                     </button>
+                    {{-- The parts most missed in the earlier games (this browser) --}}
+                    <div class="g-train" x-show="weakParts.length">
+                        <span class="g-train-label">{{ __('To practice') }}</span>
+                        <div class="g-blocks">
+                            <template x-for="part in weakParts" :key="part.label">
+                                <button type="button" @click="trainBlock(part.label)">
+                                    <strong x-text="part.label"></strong>
+                                    <small x-text="@js(__(':n% right')).replace(':n', part.accuracy)"></small>
+                                    <i class="fa-solid fa-play g-go"></i>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
                     <button type="button" class="g-big" @click="start()"><i class="fa-solid fa-play"></i> <span x-text="hasPlayer ? @js(__('Start playing')) : @js(__('Start without music'))"></span></button>
                     <a class="g-back" href="{{ url('play') }}"><i class="fa-solid fa-arrow-left"></i> {{ __('Other songs') }}</a>
                 </div>
@@ -261,7 +352,20 @@
                     <div class="g-stars">
                         <template x-for="n in 3" :key="n"><i class="fa-solid fa-star" :class="{ 'is-on': n <= stars }" :style="`animation-delay: ${n * .25}s`"></i></template>
                     </div>
+                    {{-- Mastered: 3 full games in hard without a miss --}}
+                    <div class="g-new-trophy is-mastered" x-show="result?.mastered">
+                        <i class="fa-solid fa-fire-flame-curved"></i>
+                        <strong>{{ __('Mastered!') }}</strong>
+                        <span>{{ __('3 games in hard without a miss') }}</span>
+                    </div>
+                    {{-- The trophy of this level went up (or down, with the average) --}}
+                    <div class="g-new-trophy" :class="{ 'is-down': result?.trophy && !result.trophy.up }" x-show="result?.trophy && !result?.mastered">
+                        <i class="fa-solid trophy" :class="result?.trophy ? [levelOf(result.trophy.level).icon, 't' + result.trophy.tier] : ''"></i>
+                        <strong x-text="result?.trophy?.up ? @js(__('New trophy!')) : @js(__('Your trophy went down'))"></strong>
+                        <span x-text="result?.trophy ? (result.trophy.tier ? `${tierName(result.trophy.tier)} · ${levelOf(result.trophy.level).name}` : levelOf(result.trophy.level).name) + (result.trophy.up ? '' : ' · ' + @js(__('the average of your last games dropped'))) : ''"></span>
+                    </div>
                     <h2 x-text="verdict"></h2>
+                    <p class="g-partial" x-show="result && !result.full">{{ __('Practice round (part of the song): it does not count for trophies.') }}</p>
                     <div class="g-stats">
                         <div><strong x-text="score"></strong>{{ __('Points') }}<em class="is-good" x-show="result?.record"><i class="fa-solid fa-trophy"></i> {{ __('record') }}</em></div>
                         <div><strong x-text="`${accuracy}%`"></strong>{{ __('Right') }}<em x-show="trend" :class="trend?.kind" :title="@js(__('Compared with your average'))" x-text="trend?.text"></em></div>
@@ -281,8 +385,38 @@
                         </div>
                     </div>
                     <button type="button" class="g-big" @click="restart(true)"><i class="fa-solid fa-rotate-left"></i> {{ __('Play again') }}</button>
-                    <a class="g-back" href="{{ url('play') }}"><i class="fa-solid fa-arrow-left"></i> {{ __('Other songs') }}</a>
+                    <div class="g-card-links">
+                        <button type="button" class="g-link" @click="viewOpen = true"><i class="fa-solid fa-book-open"></i> {{ __('See the song') }}</button>
+                        <a class="g-back" href="{{ url('play') }}"><i class="fa-solid fa-arrow-left"></i> {{ __('Other songs') }}</a>
+                    </div>
                 </div>
+            </div>
+
+            {{-- The whole song in the chosen key, each part with its right answers in the earlier games and a ▶ to practice it --}}
+            <div class="g-view" x-show="viewOpen" x-cloak>
+                <div class="g-view-head">
+                    <h3>{{ $song['title'] }} <small x-text="`· ${keyLabel(key)}`" style="font-weight: 600; opacity: .7;"></small></h3>
+                    <button type="button" class="g-icon" @click="viewOpen = false" aria-label="{{ __('Close') }}"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <template x-for="part in viewParts" :key="part.index">
+                    <section class="g-view-part">
+                        <div class="g-view-part-head">
+                            <strong x-text="part.label"></strong>
+                            <small x-show="part.stats" :class="part.stats && (part.stats.accuracy < 80 ? 'is-weak' : 'is-good')" x-text="part.stats ? @js(__(':n% right')).replace(':n', part.stats.accuracy) : ''"></small>
+                            <button type="button" x-show="part.trainable" @click="viewOpen = false; trainBlock(part.label)" :aria-label="@js(__('Practice this part'))"><i class="fa-solid fa-play"></i></button>
+                        </div>
+                        <template x-for="line in part.lines" :key="line.index">
+                            <div class="g-line">
+                                <template x-for="(unit, u) in line.units" :key="u">
+                                    <span class="g-seg">
+                                        <span class="g-slot" x-text="unit.chord && unit.chord !== ChordTransposer.NO_CHORD ? chordName(unit.chord) : ''"></span>
+                                        <span class="g-text" x-text="unit.text"></span>
+                                    </span>
+                                </template>
+                            </div>
+                        </template>
+                    </section>
+                </template>
             </div>
 
             {{-- Report a problem in the chord sheet (goes to the suggestions page) --}}
@@ -318,21 +452,60 @@
             try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage unavailable: not kept */ }
         }
         const starsFor = (accuracy) => (accuracy >= 95 ? 3 : accuracy >= 80 ? 2 : accuracy >= 60 ? 1 : 0);
+        // Trophies, from the games kept in this browser (see songTrophies).
+        const GAME_LEVELS = [
+            { id: 'easy', icon: 'fa-medal', name: @js(__('Easy')) },
+            { id: 'medium', icon: 'fa-trophy', name: @js(__('Medium')) },
+            { id: 'hard', icon: 'fa-crown', name: @js(__('Hard')) },
+        ];
+        const TIER_NAMES = ['', @js(__('Bronze')), @js(__('Silver')), @js(__('Gold'))];
+        // A game counts for trophies when it went through (almost) the whole song.
+        const isFullGame = (game, total) => total > 0 && game.answered >= total * 0.9;
+        // A song's trophies: per level, the tier (1 bronze, 2 silver, 3 gold) of the average of its last 5 full games,
+        // so missing again brings it down; a harder level counts for the easier ones (gold in hard = gold in all).
+        // "mastered": once 3 full games in a row in hard without a miss (it stays).
+        function songTrophies(games) {
+            const full = (games || []).filter(game => game.full);
+            const own = {};
+            const average = {};
+            GAME_LEVELS.forEach(level => {
+                const last = full.filter(game => game.level === level.id).slice(-5);
+                average[level.id] = last.length ? Math.round(last.reduce((sum, game) => sum + game.accuracy, 0) / last.length) : null;
+                own[level.id] = average[level.id] === null ? 0 : starsFor(average[level.id]);
+            });
+            const hard = own.hard;
+            const medium = Math.max(own.medium, hard);
+            const easy = Math.max(own.easy, medium);
+            // Mastered for good: once 3 full games in a row in hard without a miss.
+            let run = 0;
+            let mastered = false;
+            full.filter(game => game.level === 'hard').forEach(game => {
+                run = game.accuracy === 100 ? run + 1 : 0;
+                if (run >= 3) mastered = true;
+            });
+            return { easy, medium, hard, mastered, average };
+        }
 
         function gamePicker(songs) {
             const history = readJson(GAME_HISTORY_KEY, {});
+            const trophies = Object.fromEntries(Object.entries(history).map(([id, games]) => [id, songTrophies(games)]));
             return {
                 search: '',
+                levels: GAME_LEVELS,
+                trophies,
+                hasAny(id) { const t = trophies[id]; return !!t && (t.easy > 0 || t.mastered); },
+                get hasTrophies() { return Object.keys(trophies).some(id => this.hasAny(id)); },
+                get masteredCount() { return Object.values(trophies).filter(t => t.mastered).length; },
+                // { level: { 1: bronzes, 2: silvers, 3: golds } }
+                get shelf() {
+                    const shelf = Object.fromEntries(GAME_LEVELS.map(level => [level.id, { 1: 0, 2: 0, 3: 0 }]));
+                    Object.values(trophies).forEach(song => GAME_LEVELS.forEach(level => { if (song[level.id]) shelf[level.id][song[level.id]]++; }));
+                    return shelf;
+                },
+                shelfBest(level) { const counts = this.shelf[level]; return counts[3] ? 3 : counts[2] ? 2 : counts[1] ? 1 : 0; },
                 get filtered() {
                     const term = this.search.trim().toLowerCase();
                     return term ? songs.filter(song => `${song.title} ${song.artist ?? ''}`.toLowerCase().includes(term)) : songs;
-                },
-                // The best game of the song in this browser (any level).
-                best(id) {
-                    const games = history[id] || [];
-                    if (!games.length) return null;
-                    const accuracy = Math.max(...games.map(game => game.accuracy));
-                    return { accuracy, stars: starsFor(accuracy) };
                 },
             };
         }
@@ -404,6 +577,10 @@
                 menu: false,
                 result: null,
                 report: { open: false, kind: '', note: '', author: '', sending: false, g: null },
+                viewOpen: false,
+                levels: GAME_LEVELS,
+                // The earlier games of this song in this browser.
+                games: readJson(GAME_HISTORY_KEY, {})[song.id] || [],
                 toast: '',
 
                 init() {
@@ -419,7 +596,18 @@
                     // Another level: the question asked again with its number of buttons.
                     this.$watch('prefs.level', () => { if (this.question) this.ask(this.question.g); });
                     this.restart();
+                    // Games kept before trophies existed: marked full (or not) by how much of the song they went through.
+                    if (this.games.some(game => game.full === undefined)) {
+                        const history = readJson(GAME_HISTORY_KEY, {});
+                        history[song.id] = (history[song.id] || []).map(game => (game.full === undefined ? { ...game, full: isFullGame(game, this.total) } : game));
+                        writeJson(GAME_HISTORY_KEY, history);
+                        this.games = history[song.id];
+                    }
                 },
+                // This song's trophies (see songTrophies()).
+                get songTrophies() { return songTrophies(this.games); },
+                levelOf(id) { return GAME_LEVELS.find(level => level.id === id) ?? GAME_LEVELS[0]; },
+                tierName(tier) { return TIER_NAMES[tier] || ''; },
 
                 // ---- Key ----
                 get keyOptions() {
@@ -707,16 +895,28 @@
                     const missed = (blocks) => Object.keys(blocks || {}).filter(label => blocks[label].right < blocks[label].answered);
                     const missedBefore = new Set(earlier.flatMap(game => missed(game.blocks)));
                     const blocks = this.blockStats;
+                    const full = isFullGame({ answered: this.answeredCount }, this.total);
+                    const before = songTrophies(earlier);
                     this.result = {
+                        full,
                         record: sameLevel.length > 0 && this.score > Math.max(...sameLevel.map(game => game.score)),
                         average: sameLevel.length ? Math.round(sameLevel.reduce((sum, game) => sum + game.accuracy, 0) / sameLevel.length) : null,
                         againBlocks: missed(blocks).filter(label => missedBefore.has(label)),
                     };
                     history[song.id] = [...earlier, {
                         level: this.prefs.level, score: this.score, right: this.rightCount, answered: this.answeredCount,
-                        accuracy: this.accuracy, best_streak: this.bestStreak, blocks, at: new Date().toISOString(),
+                        accuracy: this.accuracy, best_streak: this.bestStreak, blocks, full, at: new Date().toISOString(),
                     }].slice(-50);
                     writeJson(GAME_HISTORY_KEY, history);
+                    this.games = history[song.id];
+                    // The trophy of this level went up or down with this game; the song may be mastered now.
+                    const after = this.songTrophies;
+                    const level = this.prefs.level;
+                    this.result = {
+                        ...this.result,
+                        trophy: after[level] !== before[level] ? { level, tier: after[level], up: after[level] > before[level] } : null,
+                        mastered: after.mastered && !before.mastered,
+                    };
                 },
                 // This game's right answers against the average of the earlier ones (same level), e.g. "↑ 6%".
                 get trend() {
@@ -724,6 +924,39 @@
                     const diff = this.accuracy - this.result.average;
                     if (diff === 0) return { text: '= ' + @js(__('average')), kind: '' };
                     return { text: `${diff > 0 ? '↑' : '↓'} ${Math.abs(diff)}%`, kind: diff > 0 ? 'is-good' : 'is-bad' };
+                },
+                // Each part's right answers over all the earlier games: { label: { right, answered, accuracy } }.
+                get partStats() {
+                    const stats = {};
+                    this.games.forEach(game => Object.entries(game.blocks || {}).forEach(([label, block]) => {
+                        const part = stats[label] ??= { right: 0, answered: 0 };
+                        part.right += block.right;
+                        part.answered += block.answered;
+                    }));
+                    Object.values(stats).forEach(part => { part.accuracy = part.answered ? Math.round(part.right * 100 / part.answered) : 0; });
+                    return stats;
+                },
+                // The (up to) 3 parts with the fewest right answers over the earlier games.
+                get weakParts() {
+                    return Object.entries(this.partStats)
+                        .map(([label, part]) => ({ label, ...part }))
+                        .filter(part => part.right < part.answered && lines.some(line => line.label === part.label && line.units.some(unit => unit.g !== null)))
+                        .sort((a, b) => a.accuracy - b.accuracy || (b.answered - b.right) - (a.answered - a.right))
+                        .slice(0, 3);
+                },
+                // The song by parts (consecutive lines of the same block), for the song view.
+                get viewParts() {
+                    const parts = [];
+                    lines.forEach(line => {
+                        const last = parts[parts.length - 1];
+                        if (last && last.label === line.label) last.lines.push(line);
+                        else parts.push({ label: line.label, index: line.index, lines: [line] });
+                    });
+                    return parts.map(part => ({
+                        ...part,
+                        stats: this.partStats[part.label] ?? null,
+                        trainable: part.lines.some(line => line.units.some(unit => unit.g !== null)),
+                    }));
                 },
                 // The (up to) 3 blocks to practice: those missed again first, then the most missed.
                 get practiceBlocks() {
