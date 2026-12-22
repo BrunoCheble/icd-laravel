@@ -3,7 +3,7 @@
     "short_name": "Jogo de acordes",
     "description": "Escolha uma música, dê play e acerte cada acorde quando ele chegar.",
     "lang": "pt",
-    "start_url": "play",
+    "start_url": "play?app=1",
     "scope": "play",
     "display": "standalone",
     "orientation": "portrait",

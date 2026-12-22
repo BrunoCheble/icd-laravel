@@ -277,15 +277,21 @@
             </div>
             <p class="pick-empty" x-show="!filtered.length" x-cloak>{{ __('No song found.') }}</p>
 
-            {{-- Installing on iPhone / iPad: only by hand, from Safari's share menu --}}
+            {{-- Installing by hand: on iPhone / iPad from Safari's share menu; elsewhere from the browser's menu --}}
             <div class="install-help" x-show="installHelp" x-cloak @click.self="installHelp = false" @keydown.escape.window="installHelp = false">
                 <div class="install-help-box" role="dialog" aria-modal="true" aria-label="{{ __('Install app') }}">
                     <img src="{{ asset('icons/play-icon-192.png') }}" alt="" width="64" height="64">
                     <h3>{{ __('Install app') }}</h3>
-                    <ol>
+                    <ol x-show="isIos">
                         <li>{{ __('Open this page in Safari.') }}</li>
                         <li>{!! __('Tap :icon Share.', ['icon' => '<i class="fa-solid fa-arrow-up-from-bracket"></i>']) !!}</li>
                         <li>{{ __('Choose "Add to Home Screen" and then "Add".') }}</li>
+                    </ol>
+                    {{-- Android (and computers) when the browser did not offer to install: from its menu --}}
+                    <ol x-show="!isIos">
+                        <li>{{ __('Open this page in Chrome.') }}</li>
+                        <li>{!! __('Tap the menu :icon (top right).', ['icon' => '<i class="fa-solid fa-ellipsis-vertical"></i>']) !!}</li>
+                        <li>{{ __('Choose "Install app" (or "Add to Home screen").') }}</li>
                     </ol>
                     <button type="button" class="pick-install" @click="installHelp = false">{{ __('Close') }}</button>
                 </div>
@@ -537,9 +543,20 @@
                 installPrompt: window.installPrompt ?? null,
                 installHelp: false,
                 init() { window.addEventListener('install-available', () => { this.installPrompt = window.installPrompt; }); },
-                get isApp() { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; },
+                // Inside this game's own app: it opens with "?app=1" (its start_url), remembered while it stays open. Being
+                // inside another installed app (the repertoire's) does not count: the game can still be installed.
+                get isApp() {
+                    let marked = false;
+                    try {
+                        if (new URLSearchParams(location.search).has('app')) sessionStorage.setItem('chord-game-app', '1');
+                        marked = sessionStorage.getItem('chord-game-app') === '1';
+                    } catch (e) { /* storage unavailable */ }
+                    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+                    return marked && standalone;
+                },
                 get isIos() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); },
-                get canInstall() { return !this.isApp && (!!this.installPrompt || this.isIos); },
+                // Always offered outside the app: the browser's own offer when it gave one, otherwise the steps by hand.
+                get canInstall() { return !this.isApp; },
                 async install() {
                     if (!this.installPrompt) {
                         this.installHelp = true;
