@@ -6,6 +6,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#1e1b4b">
+    {{-- Installable app (its own, apart from the repertoire's): manifest, icons and the service worker below --}}
+    <link rel="manifest" href="{{ asset('play-manifest.json') }}">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="{{ __('Chord game') }}">
+    <link rel="apple-touch-icon" href="{{ asset('icons/play-apple-touch-icon.png') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('icons/play-icon-192.png') }}">
+    <script>
+        // The install offer (Android / desktop Chrome) can come before the page is ready: kept for the install button.
+        window.addEventListener('beforeinstallprompt', (event) => {
+            event.preventDefault();
+            window.installPrompt = event;
+            window.dispatchEvent(new CustomEvent('install-available'));
+        });
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => navigator.serviceWorker.register(@js(asset('play-sw.js')), { scope: @js(url('play')) }).catch(() => {}));
+        }
+    </script>
     <title>{{ $song ? $song['title'] . ' · ' : '' }}{{ __('Chord game') }} · {{ config('app.name', 'Laravel') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -49,6 +68,13 @@
         .pick-mastered { color: #fb923c; text-shadow: 0 0 10px rgba(251, 146, 60, .8); }
         .shelf-mastered { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: 0 0 .6rem !important; padding: .55rem; border-radius: 1rem; background: linear-gradient(90deg, rgba(249, 115, 22, .35), rgba(236, 72, 153, .35)); font-weight: 900; opacity: 1 !important; }
         .shelf-mastered i { color: #fb923c; }
+        .pick-install { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; margin: 0 0 1rem; padding: .65rem 1.1rem; border: 0; border-radius: 999px; background: #facc15; color: #4c1d95; font: inherit; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #a16207; }
+        .pick-install:active { transform: translateY(3px); box-shadow: 0 1px 0 #a16207; }
+        .install-help { position: fixed; z-index: 20; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: rgba(15, 10, 40, .6); }
+        .install-help-box { width: 100%; max-width: 30rem; padding: 1.3rem 1.2rem max(1.2rem, env(safe-area-inset-bottom)); border-radius: 1.4rem 1.4rem 0 0; background: #312e81; text-align: center; }
+        .install-help-box img { display: block; margin: 0 auto; border-radius: 1rem; }
+        .install-help-box h3 { margin: .5rem 0 .3rem; font-size: 1.25rem; font-weight: 900; }
+        .install-help-box ol { margin: .5rem auto 1rem; padding-left: 1.3rem; max-width: 20rem; text-align: left; line-height: 1.7; list-style: decimal; }
         .pick-empty { margin-top: 2rem; text-align: center; opacity: .7; }
 
         /* ---- Game: full screen, made for the phone ---- */
@@ -218,6 +244,7 @@
         <main class="pick" x-data="gamePicker(@js($songs))">
             <h1><i class="fa-solid fa-gamepad"></i> {{ __('Chord game') }}</h1>
             <p>{{ __('Pick a song, play it and choose each chord when it comes.') }}</p>
+            <button type="button" class="pick-install" x-show="canInstall" x-cloak @click="install()"><i class="fa-solid fa-mobile-screen-button"></i> {{ __('Install app') }}</button>
             {{-- The trophy shelf: how many of each, per level --}}
             <p class="shelf-mastered" x-show="masteredCount" x-cloak><i class="fa-solid fa-fire-flame-curved"></i> <span x-text="masteredCount === 1 ? @js(__('1 song mastered')) : @js(__(':n songs mastered')).replace(':n', masteredCount)"></span></p>
             <div class="shelf" x-show="hasTrophies" x-cloak>
@@ -249,6 +276,20 @@
                 </template>
             </div>
             <p class="pick-empty" x-show="!filtered.length" x-cloak>{{ __('No song found.') }}</p>
+
+            {{-- Installing on iPhone / iPad: only by hand, from Safari's share menu --}}
+            <div class="install-help" x-show="installHelp" x-cloak @click.self="installHelp = false" @keydown.escape.window="installHelp = false">
+                <div class="install-help-box" role="dialog" aria-modal="true" aria-label="{{ __('Install app') }}">
+                    <img src="{{ asset('icons/play-icon-192.png') }}" alt="" width="64" height="64">
+                    <h3>{{ __('Install app') }}</h3>
+                    <ol>
+                        <li>{{ __('Open this page in Safari.') }}</li>
+                        <li>{!! __('Tap :icon Share.', ['icon' => '<i class="fa-solid fa-arrow-up-from-bracket"></i>']) !!}</li>
+                        <li>{{ __('Choose "Add to Home Screen" and then "Add".') }}</li>
+                    </ol>
+                    <button type="button" class="pick-install" @click="installHelp = false">{{ __('Close') }}</button>
+                </div>
+            </div>
         </main>
     @else
         <div class="game game-page" x-data="chordGame(@js(['song' => $song, 'keys' => $keys]))" :class="{ 'is-shaking': shaking, 'is-ended': stage === 'end' || report.open || menu || viewOpen, 'has-video': !!videoId && showVideo }" @keydown.window="onKey($event)">
@@ -492,6 +533,22 @@
             return {
                 search: '',
                 levels: GAME_LEVELS,
+                // Install as an app: the browser's offer (Android / desktop), or the steps on iPhone; not inside the app.
+                installPrompt: window.installPrompt ?? null,
+                installHelp: false,
+                init() { window.addEventListener('install-available', () => { this.installPrompt = window.installPrompt; }); },
+                get isApp() { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; },
+                get isIos() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); },
+                get canInstall() { return !this.isApp && (!!this.installPrompt || this.isIos); },
+                async install() {
+                    if (!this.installPrompt) {
+                        this.installHelp = true;
+                        return;
+                    }
+                    this.installPrompt.prompt();
+                    const { outcome } = await this.installPrompt.userChoice;
+                    if (outcome === 'accepted') this.installPrompt = null;
+                },
                 trophies,
                 hasAny(id) { const t = trophies[id]; return !!t && (t.easy > 0 || t.mastered); },
                 get hasTrophies() { return Object.keys(trophies).some(id => this.hasAny(id)); },
